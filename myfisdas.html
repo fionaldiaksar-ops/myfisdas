@@ -1,0 +1,2066 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>myFisdas - Virtual Lab Fisika Dasar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    
+    <style>
+        /* Custom Styles & Glassmorphism */
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #3b0764 50%, #1e1b4b 100%);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            color: #fff;
+            min-height: 100vh;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .glass-panel {
+            background: rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: rgba(0,0,0,0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.4); }
+
+        canvas {
+            background-color: #f8fafc;
+            border-radius: 0.5rem;
+            box-shadow: inset 0 2px 4px 0 rgb(0 0 0 / 0.05);
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-purple-500 selection:text-white">
+
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2"></div>
+
+    <div id="app" class="min-h-screen flex flex-col relative">
+
+        <nav id="navbar" class="glass w-full py-4 px-6 flex justify-between items-center hidden sticky top-0 z-40"> 
+            <div class="flex items-center gap-3 ml-auto mr-4">
+                 </div>
+            <div class="flex items-center gap-4">
+                <span id="nav-user-info" class="font-medium text-sm text-gray-200"></span>
+                <button onclick="logout()" class="px-4 py-2 bg-red-500/20 hover:bg-red-500/40 border border-red-500/50 rounded-lg text-sm transition-all duration-300">
+                    <i class="fa-solid fa-sign-out-alt mr-2"></i>Keluar
+                </button>
+            </div>
+        </nav>
+
+        <div id="view-login" class="flex-1 flex items-center justify-center p-4"> 
+            <div class="glass w-full max-w-md p-8 rounded-2xl relative overflow-hidden">
+                <div class="absolute -top-10 -right-10 w-32 h-32 bg-purple-500 rounded-full mix-blend-multiply filter blur-2xl opacity-20"></div>
+                <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-cyan-500 rounded-full mix-blend-multiply filter blur-2xl opacity-20"></div>
+
+                <div class="text-center mb-6 relative z-10 flex flex-col items-center">
+                    <div class="bg-white/5 p-2 rounded-full shadow-xl border border-white/10 mb-2">
+                        <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" class="h-40 w-40 rounded-full object-cover">
+                            <defs>
+                                <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#3b0764" />
+                                    <stop offset="100%" stop-color="#0f172a" />
+                                </linearGradient>
+                                <linearGradient id="ringGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                                    <stop offset="0%" stop-color="#c084fc" />
+                                    <stop offset="100%" stop-color="#22d3ee" />
+                                </linearGradient>
+                                <filter id="glow">
+                                    <feGaussianBlur stdDeviation="12" result="coloredBlur"/>
+                                    <feMerge>
+                                        <feMergeNode in="coloredBlur"/>
+                                        <feMergeNode in="SourceGraphic"/>
+                                    </feMerge>
+                                </filter>
+                            </defs>
+                            <circle cx="256" cy="256" r="256" fill="url(#bgGrad)" />
+                            <circle cx="256" cy="256" r="230" fill="none" stroke="url(#ringGrad)" stroke-width="12" stroke-dasharray="40 20" opacity="0.6"/>
+                            <g transform="translate(256, 210)">
+                                <g>
+                                    <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="15s" repeatCount="indefinite" />
+                                    <ellipse rx="70" ry="160" fill="none" stroke="#22d3ee" stroke-width="10" transform="rotate(60)" opacity="0.8" />
+                                    <ellipse rx="70" ry="160" fill="none" stroke="#c084fc" stroke-width="10" transform="rotate(-60)" opacity="0.8" />
+                                    <ellipse rx="70" ry="160" fill="none" stroke="#38bdf8" stroke-width="10" transform="rotate(0)" opacity="0.8" />
+                                    <circle cx="0" cy="-160" r="12" fill="#22d3ee" filter="url(#glow)" />
+                                    <circle cx="-138" cy="80" r="12" fill="#c084fc" filter="url(#glow)" />
+                                    <circle cx="138" cy="80" r="12" fill="#38bdf8" filter="url(#glow)" />
+                                </g>
+                                <circle r="30" fill="#facc15" filter="url(#glow)" />
+                                <circle r="15" fill="#ffffff" />
+                            </g>
+                            <text x="256" y="440" font-family="'Inter', Arial, sans-serif" font-size="76" font-weight="900" fill="#ffffff" text-anchor="middle" letter-spacing="2">
+                                my<tspan fill="#22d3ee">Fisdas</tspan>
+                            </text>
+                        </svg>
+                    </div>
+                </div>
+                
+                <form id="login-form" onsubmit="handleLogin(event)" class="space-y-5 relative z-10">
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-gray-300">Username</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-user absolute left-3 top-3.5 text-gray-400"></i>
+                            <input type="text" id="login-username" required class="w-full bg-black/30 border border-white/20 rounded-lg py-3 pl-10 pr-4 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-1 text-gray-300">Password</label>
+                        <div class="relative">
+                            <i class="fa-solid fa-lock absolute left-3 top-3.5 text-gray-400"></i>
+                            <input type="password" id="login-password" required class="w-full bg-black/30 border border-white/20 rounded-lg py-3 pl-10 pr-4 text-white placeholder-gray-400 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all">
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold py-3 rounded-lg shadow-lg transform hover:-translate-y-0.5 transition-all duration-300">
+                        Masuk
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div id="view-admin" class="flex-1 p-6 hidden">
+            <div class="max-w-6xl mx-auto space-y-6">
+                <div class="glass p-6 rounded-2xl flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <h2 class="text-2xl font-bold text-purple-400">Dasbor Administrator</h2>
+                        <p class="text-gray-300 text-sm">Kelola akses pengguna sistem E-Learning</p>
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-3 w-full md:w-auto">
+                        <button onclick="downloadTemplate()" class="px-4 py-2 bg-blue-600/30 hover:bg-blue-600/50 border border-blue-500/50 rounded-lg text-sm font-medium transition-colors text-blue-200">
+                            <i class="fa-solid fa-download mr-2"></i>Template Excel
+                        </button>
+                        <button onclick="toggleModal('modal-add-user')" class="px-4 py-2 bg-purple-600 hover:bg-purple-500 rounded-lg text-sm font-medium transition-colors shadow-lg shadow-purple-500/30">
+                            <i class="fa-solid fa-user-plus mr-2"></i>Tambah Manual
+                        </button>
+                        <label class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-sm font-medium cursor-pointer transition-colors shadow-lg shadow-emerald-500/30 text-center">
+                            <i class="fa-solid fa-file-excel mr-2"></i>Impor Data
+                            <input type="file" accept=".xlsx, .xls" class="hidden" onchange="handleExcelImport(event)">
+                        </label>
+                    </div>
+                </div>
+
+                <div class="glass rounded-2xl overflow-hidden border border-white/10">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-black/40 border-b border-white/10">
+                                    <th class="p-4 text-sm font-semibold text-gray-200">Nama Lengkap</th>
+                                    <th class="p-4 text-sm font-semibold text-gray-200">Username</th>
+                                    <th class="p-4 text-sm font-semibold text-gray-200">Role</th>
+                                    <th class="p-4 text-sm font-semibold text-gray-200 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-user-list" class="divide-y divide-white/5">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Kolom Rekapitulasi Nilai di Admin -->
+                <div class="glass rounded-2xl overflow-hidden border border-white/10 mt-6">
+                    <div class="p-5 border-b border-white/10 bg-black/20">
+                        <h3 class="text-lg font-bold text-cyan-400"><i class="fa-solid fa-chart-bar mr-2"></i>Rekapitulasi Nilai Mahasiswa</h3>
+                        <p class="text-xs text-gray-400 mt-1">Pemantauan hasil penilaian laporan praktikum oleh dosen.</p>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-black/40 border-b border-white/10">
+                                    <th class="p-4 text-sm font-semibold text-gray-200">Nama Mahasiswa</th>
+                                    <th class="p-4 text-sm font-semibold text-gray-200">Modul Praktikum</th>
+                                    <th class="p-4 text-sm font-semibold text-gray-200 text-center">Nilai</th>
+                                    <th class="p-4 text-sm font-semibold text-gray-200 text-center">Status Penilaian</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-rekap-list" class="divide-y divide-white/5">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-dosen" class="flex-1 p-6 hidden">
+            <div class="max-w-6xl mx-auto space-y-6">
+                <h2 class="text-2xl font-bold text-purple-400 mb-6">Area Dosen</h2>
+                
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="glass p-6 rounded-2xl border border-white/10">
+                        <h3 class="text-lg font-semibold mb-4 border-b border-white/10 pb-2 flex items-center"><i class="fa-solid fa-cloud-arrow-up mr-2 text-indigo-400"></i>Unggah Modul Praktikum</h3>
+                        <form id="form-upload-materi" onsubmit="handleUploadMateri(event)" class="space-y-4">
+                            <input type="hidden" id="edit-materi-id">
+                            <div>
+                                <label class="block text-sm mb-1 text-gray-300">Topik Praktikum</label>
+                                <select id="materi-topic" required class="w-full bg-black/40 border border-white/20 rounded-lg p-2.5 text-white outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 [&>option]:bg-gray-900">
+                                    <option value="Hukum Ohm">Hukum Ohm</option>
+                                    <option value="Rangkaian Seri Paralel">Rangkaian Seri Paralel</option>
+                                    <option value="Medan Magnet">Medan Magnet di Sekitar Kawat Berarus</option>
+                                    <option value="Gaya Lorentz">Gaya Lorentz</option>
+                                    <option value="Induksi Elektromagnetik">Induksi Elektromagnetik</option>
+                                    <option value="Lensa">Sifat Cahaya pada Lensa</option>
+                                    <option value="Prisma & Plan Paralel">Prisma & Plan Paralel</option>
+                                    <option value="Kisi Difraksi">Kisi Difraksi</option>
+                                    <option value="Gerak Parabola">Gerak Parabola</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm mb-1 text-gray-300">Judul Materi / Modul</label>
+                                <input type="text" id="materi-title" required class="w-full bg-black/40 border border-white/20 rounded-lg p-2.5 text-white outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm mb-1 text-gray-300">Tautan Video Penjelasan (YouTube/Drive)</label>
+                                <input type="url" id="materi-video" placeholder="https://..." class="w-full bg-black/40 border border-white/20 rounded-lg p-2.5 text-white outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500">
+                            </div>
+                            <div>
+                                <label class="block text-sm mb-1 text-gray-300">File Modul Praktikum (PDF/Docx - Max 500KB)</label>
+                                <input type="file" id="materi-file" class="w-full text-sm text-gray-400 file:mr-4 file:py-2.5 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-600 file:text-white hover:file:bg-indigo-500 cursor-pointer bg-black/40 border border-white/20 rounded-lg">
+                            </div>
+                            <div class="flex gap-2 pt-2">
+                                <button type="submit" id="btn-submit-materi" class="flex-1 bg-purple-600 hover:bg-purple-500 py-2.5 rounded-lg font-medium transition-colors shadow-lg shadow-purple-500/30">Publikasikan Materi</button>
+                                <button type="button" onclick="resetFormMateri()" class="px-6 bg-gray-600 hover:bg-gray-500 py-2.5 rounded-lg font-medium transition-colors hidden" id="btn-cancel-materi">Batal Edit</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="glass p-6 rounded-2xl flex flex-col h-[520px] border border-white/10">
+                        <h3 class="text-lg font-semibold mb-4 border-b border-white/10 pb-2 flex items-center"><i class="fa-solid fa-box-archive mr-2 text-emerald-400"></i>Arsip Materi</h3>
+                        <div class="flex-1 overflow-y-auto pr-2 space-y-3 custom-scrollbar" id="list-materi-dosen">
+                            </div>
+                    </div>
+                </div>
+
+                <div class="glass p-6 rounded-2xl border border-white/10 mt-6">
+                    <h3 class="text-lg font-semibold mb-4 border-b border-white/10 pb-2 flex items-center"><i class="fa-solid fa-check-to-slot mr-2 text-amber-400"></i>Penilaian Laporan Praktikum</h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-black/40 border-b border-white/10">
+                                    <th class="p-3 text-sm text-gray-300">Nama Mahasiswa</th>
+                                    <th class="p-3 text-sm text-gray-300">Modul Praktikum</th>
+                                    <th class="p-3 text-sm text-gray-300">File Laporan</th>
+                                    <th class="p-3 text-sm text-gray-300 text-center">Nilai (0-100)</th>
+                                    <th class="p-3 text-sm text-gray-300 text-center">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="list-penilaian" class="divide-y divide-white/5">
+                                </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="view-mhs" class="flex-1 p-6 hidden">
+            <div class="max-w-7xl mx-auto">
+                <div class="text-center mb-12 mt-4">
+                    <h2 class="text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-cyan-400">Laboratorium Virtual</h2>
+                    <p class="text-gray-300 mt-3 max-w-2xl mx-auto text-sm">Pilih modul di bawah ini untuk memulai simulasi praktikum interaktif. Pastikan Anda telah mengunduh modul panduan dan menonton video instruksi sebelum melakukan percobaan.</p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="grid-labs">
+                    </div>
+            </div>
+        </div>
+
+        <div id="view-lab" class="flex-1 p-4 hidden flex-col h-screen">
+            <div class="mb-4 flex items-center justify-between glass p-3 rounded-xl border border-white/10">
+                <button onclick="navigate(state.currentUser.role === 'mahasiswa' ? 'mhs' : 'dosen')" class="px-4 py-2 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-sm transition-colors flex items-center">
+                    <i class="fa-solid fa-chevron-left mr-2"></i>Kembali
+                </button>
+                <div class="flex items-center gap-3">
+                    <svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 rounded-full object-cover bg-white/10 p-0.5 border border-white/20">
+                        <defs>
+                            <linearGradient id="bgGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#3b0764" />
+                                <stop offset="100%" stop-color="#0f172a" />
+                            </linearGradient>
+                            <linearGradient id="ringGrad2" x1="0%" y1="100%" x2="100%" y2="0%">
+                                <stop offset="0%" stop-color="#c084fc" />
+                                <stop offset="100%" stop-color="#22d3ee" />
+                            </linearGradient>
+                        </defs>
+                        <circle cx="256" cy="256" r="256" fill="url(#bgGrad2)" />
+                        <circle cx="256" cy="256" r="230" fill="none" stroke="url(#ringGrad2)" stroke-width="12" stroke-dasharray="40 20" opacity="0.6"/>
+                        <g transform="translate(256, 210)">
+                            <g>
+                                <animateTransform attributeName="transform" type="rotate" from="0 0 0" to="360 0 0" dur="15s" repeatCount="indefinite" />
+                                <ellipse rx="70" ry="160" fill="none" stroke="#22d3ee" stroke-width="10" transform="rotate(60)" opacity="0.8" />
+                                <ellipse rx="70" ry="160" fill="none" stroke="#c084fc" stroke-width="10" transform="rotate(-60)" opacity="0.8" />
+                                <ellipse rx="70" ry="160" fill="none" stroke="#38bdf8" stroke-width="10" transform="rotate(0)" opacity="0.8" />
+                                <circle cx="0" cy="-160" r="12" fill="#22d3ee" />
+                                <circle cx="-138" cy="80" r="12" fill="#c084fc" />
+                                <circle cx="138" cy="80" r="12" fill="#38bdf8" />
+                            </g>
+                            <circle r="30" fill="#facc15" />
+                            <circle r="15" fill="#ffffff" />
+                        </g>
+                        <text x="256" y="440" font-family="'Inter', Arial, sans-serif" font-size="76" font-weight="900" fill="#ffffff" text-anchor="middle" letter-spacing="2">
+                            my<tspan fill="#22d3ee">Fisdas</tspan>
+                        </text>
+                    </svg>
+                    <h2 id="lab-title" class="text-xl font-bold text-purple-300 tracking-wide">Nama Topik</h2>
+                </div>
+                <div class="w-24"></div> </div>
+
+            <div class="flex flex-col lg:flex-row gap-4 flex-1 overflow-hidden">
+                <div class="flex-[2] glass p-4 rounded-2xl flex flex-col overflow-hidden relative border border-white/10">
+                    <div class="flex justify-between items-center mb-3">
+                        <h3 class="font-semibold flex items-center text-lg"><i class="fa-solid fa-desktop mr-2 text-cyan-400"></i>Panel Simulasi</h3>
+                        <span class="text-xs px-2 py-1 bg-black/40 rounded text-gray-400 font-mono">HTML5 Canvas Engine</span>
+                    </div>
+                    <div id="canvas-container" class="flex-1 relative w-full h-full min-h-[400px] bg-[#0f172a] rounded-xl overflow-hidden shadow-inner border border-white/5">
+                        <canvas id="simCanvas" class="absolute top-0 left-0 w-full h-full"></canvas>
+                    </div>
+                    <div id="sim-controls" class="mt-4 p-4 glass-panel rounded-xl grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 border border-white/5">
+                        </div>
+                </div>
+
+                <div class="flex-1 flex flex-col gap-4 overflow-hidden min-w-[300px]">
+                    <div class="glass p-4 rounded-2xl flex-1 overflow-y-auto flex flex-col border border-white/10">
+                        <h3 class="font-semibold mb-3 border-b border-white/10 pb-2 flex items-center"><i class="fa-solid fa-book-bookmark mr-2 text-emerald-400"></i>Referensi Praktikum</h3>
+                        <div id="lab-materials" class="space-y-3 mb-4 flex-1">
+                            </div>
+                        
+                        <div id="mhs-upload-area" class="mt-auto glass-panel p-4 rounded-xl border border-white/5">
+                            <h4 class="text-sm font-semibold mb-3 text-purple-300 flex items-center"><i class="fa-solid fa-file-arrow-up mr-2"></i>Pengumpulan Laporan (Max 500KB)</h4>
+                            <input type="file" id="mhs-tugas-file" accept=".pdf,.doc,.docx" class="w-full text-xs mb-3 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:bg-purple-600 file:text-white file:font-medium hover:file:bg-purple-500 cursor-pointer text-gray-400">
+                            <button onclick="submitTugas()" class="w-full bg-purple-600 hover:bg-purple-500 text-sm py-2 rounded-lg transition-colors font-semibold shadow-lg shadow-purple-500/20">Kirim Laporan</button>
+                        </div>
+                    </div>
+
+                    <div class="glass p-4 rounded-2xl flex-[1.2] flex flex-col overflow-hidden border border-white/10">
+                        <h3 class="font-semibold mb-3 border-b border-white/10 pb-2 flex items-center justify-between">
+                            <span class="flex items-center"><i class="fa-solid fa-comments mr-2 text-blue-400"></i>Forum Diskusi</span>
+                            <span class="text-[10px] bg-blue-500/20 text-blue-300 px-2 py-0.5 rounded-full">Live</span>
+                        </h3>
+                        <div id="lab-discussion" class="flex-1 overflow-y-auto space-y-3 pr-2 mb-3 custom-scrollbar text-sm">
+                            </div>
+                        <form onsubmit="handleSendChat(event)" class="flex gap-2">
+                            <input type="text" id="chat-input" autocomplete="off" required placeholder="Ketik pesan di sini..." class="flex-1 bg-black/40 border border-white/10 rounded-lg px-4 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all">
+                            <button type="submit" class="bg-blue-600 hover:bg-blue-500 w-10 h-10 rounded-lg transition-colors shadow-lg shadow-blue-500/20 flex items-center justify-center"><i class="fa-solid fa-paper-plane"></i></button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <div id="modal-add-user" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50">
+        <div class="glass p-8 rounded-2xl w-full max-w-md m-4 transform scale-95 transition-transform duration-300 border border-white/10" id="modal-add-user-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-purple-400">Tambah Pengguna</h3>
+                <button onclick="toggleModal('modal-add-user')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form onsubmit="handleAddUser(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm mb-1 text-gray-300">Nama Lengkap</label>
+                    <input type="text" id="add-name" required class="w-full bg-black/40 border border-white/20 rounded-lg p-2.5 outline-none focus:border-purple-500">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1 text-gray-300">Username</label>
+                    <input type="text" id="add-username" required class="w-full bg-black/40 border border-white/20 rounded-lg p-2.5 outline-none focus:border-purple-500">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1 text-gray-300">Password</label>
+                    <input type="password" id="add-password" required class="w-full bg-black/40 border border-white/20 rounded-lg p-2.5 outline-none focus:border-purple-500">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1 text-gray-300">Peran (Role)</label>
+                    <select id="add-role" required class="w-full bg-black/40 border border-white/20 rounded-lg p-2.5 outline-none focus:border-purple-500 [&>option]:bg-gray-900">
+                        <option value="mahasiswa">Mahasiswa</option>
+                        <option value="dosen">Dosen</option>
+                        <option value="admin">Administrator</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-3 mt-8">
+                    <button type="button" onclick="toggleModal('modal-add-user')" class="px-5 py-2.5 bg-gray-700/50 hover:bg-gray-700 rounded-lg font-medium transition-colors">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 bg-purple-600 hover:bg-purple-500 rounded-lg font-medium shadow-lg shadow-purple-500/30 transition-colors">Simpan Pengguna</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Edit User (Admin) -->
+    <div id="modal-edit-user" class="fixed inset-0 bg-black/80 backdrop-blur-sm hidden items-center justify-center z-50">
+        <div class="glass p-8 rounded-2xl w-full max-w-md m-4 transform scale-95 transition-transform duration-300 border border-white/10" id="modal-edit-user-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-blue-400">Edit Akses Pengguna</h3>
+                <button onclick="toggleModal('modal-edit-user')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            </div>
+            <form onsubmit="handleEditUser(event)" class="space-y-4">
+                <input type="hidden" id="edit-user-id">
+                <div>
+                    <label class="block text-sm mb-1 text-gray-300">Nama Lengkap</label>
+                    <input type="text" id="edit-name" required class="w-full bg-black/40 border border-white/20 rounded-lg p-2.5 outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1 text-gray-300">Username</label>
+                    <input type="text" id="edit-username" required class="w-full bg-black/40 border border-white/20 rounded-lg p-2.5 outline-none focus:border-blue-500 text-gray-400 cursor-not-allowed" readonly title="Username tidak dapat diubah">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1 text-gray-300">Password Baru (Opsional)</label>
+                    <input type="password" id="edit-password" placeholder="Kosongkan jika tidak ingin mengubah sandi" class="w-full bg-black/40 border border-white/20 rounded-lg p-2.5 outline-none focus:border-blue-500">
+                </div>
+                <div>
+                    <label class="block text-sm mb-1 text-gray-300">Peran (Role)</label>
+                    <select id="edit-role" required class="w-full bg-black/40 border border-white/20 rounded-lg p-2.5 outline-none focus:border-blue-500 [&>option]:bg-gray-900">
+                        <option value="mahasiswa">Mahasiswa</option>
+                        <option value="dosen">Dosen</option>
+                        <option value="admin">Administrator</option>
+                    </select>
+                </div>
+                <div class="flex justify-end gap-3 mt-8">
+                    <button type="button" onclick="toggleModal('modal-edit-user')" class="px-5 py-2.5 bg-gray-700/50 hover:bg-gray-700 rounded-lg font-medium transition-colors">Batal</button>
+                    <button type="submit" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 rounded-lg font-medium shadow-lg shadow-blue-500/30 transition-colors">Simpan Perubahan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, onSnapshot, doc, setDoc, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let fbUser = null;
+
+        // --- DATA & STATE MANAGEMENT ---
+        const labTopics = [
+            { id: "ohm", title: "Hukum Ohm", icon: "fa-bolt", desc: "Verifikasi hubungan tegangan, arus, dan hambatan.", color: "from-amber-400 to-orange-500" },
+            { id: "seri_paralel", title: "Rangkaian Seri Paralel", icon: "fa-network-wired", desc: "Analisis karakteristik arus dan tegangan pada rangkaian majemuk.", color: "from-blue-400 to-indigo-500" },
+            { id: "medan_magnet", title: "Medan Magnet", icon: "fa-magnet", desc: "Visualisasi garis gaya magnet di sekitar kawat lurus berarus.", color: "from-red-400 to-rose-500" },
+            { id: "lorentz", title: "Gaya Lorentz", icon: "fa-hand-sparkles", desc: "Simulasi arah dan besar gaya pada muatan bergerak dalam medan magnet.", color: "from-fuchsia-400 to-pink-500" },
+            { id: "induksi", title: "Induksi Elektromagnetik", icon: "fa-wave-square", desc: "Hukum Faraday: GGL induksi akibat perubahan fluks magnetik.", color: "from-emerald-400 to-teal-500" },
+            { id: "lensa", title: "Lensa", icon: "fa-eye", desc: "Pembentukan bayangan dan sifat cahaya pada lensa cembung/cekung.", color: "from-cyan-400 to-blue-500" },
+            { id: "prisma", title: "Prisma & Plan Paralel", icon: "fa-play", desc: "Dispersi cahaya putih dan pergeseran sinar bias.", color: "from-violet-400 to-purple-500" },
+            { id: "difraksi", title: "Kisi Difraksi", icon: "fa-bars-staggered", desc: "Pola interferensi konstruktif dan destruktif gelombang cahaya.", color: "from-yellow-400 to-lime-500" },
+            { id: "parabola", title: "Gerak Parabola", icon: "fa-rocket", desc: "Analisis kinematika proyektil 2D dengan pengaruh gravitasi.", color: "from-slate-400 to-gray-500" }
+        ];
+
+        let state = {
+            users: [],
+            currentUser: null,
+            materials: [],
+            discussions: [],
+            submissions: [],
+            currentTopic: null,
+            simState: {} 
+        };
+        window.state = state; // Expose for inline HTML handlers
+
+        let simAnimationId;
+
+        // --- FIREBASE SYNC ---
+        async function initData() {
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Firebase Auth Error:", error);
+                showToast("Gagal terhubung ke server Cloud", "error");
+            }
+
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    fbUser = user;
+                    setupRealtimeListeners();
+                } else {
+                    fbUser = null;
+                }
+            });
+
+            // Keep local auth check for auto-login
+            checkAuth();
+        }
+
+        function setupRealtimeListeners() {
+            if (!fbUser) return;
+            const collections = ['users', 'materials', 'discussions', 'submissions'];
+            
+            collections.forEach(colName => {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', colName);
+                onSnapshot(colRef, (snapshot) => {
+                    const data = [];
+                    snapshot.forEach(d => data.push(d.data()));
+                    state[colName] = data;
+                    
+                    if (colName === 'users' && data.length === 0) {
+                        seedDefaultUsers();
+                    }
+
+                    updateUIAfterSync(colName);
+                }, (error) => {
+                    console.error(`Error syncing ${colName}:`, error);
+                });
+            });
+        }
+
+        function seedDefaultUsers() {
+            const defaultUsers = [
+                { id: '1', name: 'System Administrator', username: 'admin', password: '12345', role: 'admin' },
+                { id: '2', name: 'Dr. Albert, M.Si', username: 'dosen', password: '123', role: 'dosen' },
+                { id: '3', name: 'Mahasiswa Praktikan', username: 'mhs', password: '123', role: 'mahasiswa' }
+            ];
+            defaultUsers.forEach(u => saveToFirestore('users', u.id, u));
+        }
+
+        async function saveToFirestore(collectionName, docId, data) {
+            if (!fbUser) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', collectionName, docId.toString());
+                await setDoc(docRef, data);
+            } catch (e) {
+                console.error("Save error", e);
+                showToast('Gagal menyimpan data ke Cloud', 'error');
+            }
+        }
+
+        async function deleteFromFirestore(collectionName, docId) {
+            if (!fbUser) return;
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', collectionName, docId.toString());
+                await deleteDoc(docRef);
+            } catch (e) {
+                console.error("Delete error", e);
+                showToast('Gagal menghapus data dari Cloud', 'error');
+            }
+        }
+
+        function updateUIAfterSync(colName) {
+            if (!state.currentUser) return;
+            const role = state.currentUser.role;
+            
+            if (role === 'admin' && (colName === 'users' || colName === 'submissions')) renderAdmin();
+            if (role === 'dosen' && (colName === 'materials' || colName === 'submissions')) renderDosen();
+            
+            if (state.currentTopic && document.getElementById('view-lab').classList.contains('hidden') === false) {
+                if (colName === 'discussions') renderChat();
+                if (colName === 'materials' || colName === 'submissions') openLab(state.currentTopic.id);
+            }
+        }
+
+        // --- EXPOSE GLOBALS FOR HTML ---
+        window.logout = logout;
+        window.navigate = navigate;
+        window.handleLogin = handleLogin;
+        window.toggleModal = toggleModal;
+        window.downloadTemplate = downloadTemplate;
+        window.handleExcelImport = handleExcelImport;
+        window.handleAddUser = handleAddUser;
+        window.deleteUser = deleteUser;
+        window.openEditUser = openEditUser;
+        window.handleEditUser = handleEditUser;
+        window.handleUploadMateri = handleUploadMateri;
+        window.resetFormMateri = resetFormMateri;
+        window.editMateri = editMateri;
+        window.deleteMateri = deleteMateri;
+        window.saveNilai = saveNilai;
+        window.openLab = openLab;
+        window.handleSendChat = handleSendChat;
+        window.submitTugas = submitTugas;
+        window.startParabola = startParabola;
+        window.drawOhm = drawOhm;
+        window.drawParabola = drawParabola;
+        window.drawLensa = drawLensa;
+        window.drawSeriParalel = drawSeriParalel;
+        window.drawMedanMagnet = drawMedanMagnet;
+        window.drawPrisma = drawPrisma;
+        window.drawGeneric = drawGeneric;
+
+        // --- UI UTILS ---
+        function showToast(msg, type='info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = { info: 'bg-blue-600', success: 'bg-emerald-600', error: 'bg-rose-600' };
+            const icons = { info: 'fa-info-circle', success: 'fa-check-circle', error: 'fa-circle-xmark' };
+            toast.className = `${colors[type]} text-white px-5 py-3 rounded-lg shadow-xl transform translate-x-full transition-transform duration-300 flex items-center gap-3 font-medium text-sm z-50 border border-white/20`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]} text-lg"></i> ${msg}`;
+            container.appendChild(toast);
+            
+            setTimeout(() => toast.classList.remove('translate-x-full'), 10);
+            setTimeout(() => {
+                toast.classList.add('translate-x-full');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function toggleModal(id) {
+            const el = document.getElementById(id);
+            if(el.classList.contains('hidden')) {
+                el.classList.remove('hidden');
+                el.classList.add('flex');
+                setTimeout(() => document.getElementById(id+'-content')?.classList.remove('scale-95'), 10);
+            } else {
+                document.getElementById(id+'-content')?.classList.add('scale-95');
+                setTimeout(() => {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }, 300);
+            }
+        }
+
+        function navigate(viewId) {
+            const views = ['view-login', 'view-admin', 'view-dosen', 'view-mhs', 'view-lab'];
+            views.forEach(v => document.getElementById(v).classList.add('hidden'));
+            document.getElementById(`view-${viewId}`).classList.remove('hidden');
+            
+            const nav = document.getElementById('navbar');
+            
+            if(viewId === 'login') {
+                nav.classList.add('hidden');
+            } else {
+                nav.classList.remove('hidden');
+            }
+
+            if(simAnimationId) cancelAnimationFrame(simAnimationId); 
+            
+            // Scroll to top when navigating
+            window.scrollTo(0,0);
+        }
+
+        // --- AUTH ---
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value;
+            const p = document.getElementById('login-password').value;
+            
+            const user = state.users.find(x => x.username === u && x.password === p);
+            if(user) {
+                state.currentUser = user;
+                localStorage.setItem('myfis_current', JSON.stringify(user));
+                document.getElementById('login-password').value = '';
+                showToast(`Autentikasi berhasil. Selamat datang, ${user.name}`, 'success');
+                routeUser();
+            } else {
+                showToast('Username atau password tidak valid!', 'error');
+            }
+        }
+
+        function logout() {
+            state.currentUser = null;
+            localStorage.removeItem('myfis_current');
+            navigate('login');
+            showToast('Anda telah keluar dari sistem', 'info');
+        }
+
+        function checkAuth() {
+            const curr = localStorage.getItem('myfis_current');
+            if(curr) {
+                state.currentUser = JSON.parse(curr);
+                routeUser();
+            } else {
+                navigate('login');
+            }
+        }
+
+        function routeUser() {
+            const roleIcons = { admin: 'fa-user-shield', dosen: 'fa-user-tie', mahasiswa: 'fa-user-graduate' };
+            document.getElementById('nav-user-info').innerHTML = `<i class="fa-solid ${roleIcons[state.currentUser.role]} mr-2 text-purple-400"></i> ${state.currentUser.name} <span class="text-xs text-gray-400 ml-1">(${state.currentUser.role})</span>`;
+            
+            if(state.currentUser.role === 'admin') { navigate('admin'); renderAdmin(); }
+            else if(state.currentUser.role === 'dosen') { navigate('dosen'); renderDosen(); }
+            else if(state.currentUser.role === 'mahasiswa') { navigate('mhs'); renderMhs(); }
+        }
+
+        // --- ADMIN FEATURES ---
+        function renderAdmin() {
+            const tbody = document.getElementById('admin-user-list');
+            tbody.innerHTML = state.users.map((u, index) => {
+                const roleColors = { admin: 'bg-rose-500/20 text-rose-300 border-rose-500/30', dosen: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/30', mahasiswa: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' };
+                return `
+                <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                    <td class="p-4 text-sm font-medium">${u.name}</td>
+                    <td class="p-4 text-sm font-mono text-gray-300">${u.username}</td>
+                    <td class="p-4 text-sm"><span class="px-2.5 py-1 border rounded-md text-xs font-semibold ${roleColors[u.role]}">${u.role.toUpperCase()}</span></td>
+                    <td class="p-4 text-sm text-center flex justify-center gap-2">
+                        <button onclick="openEditUser(${u.id})" class="text-gray-400 hover:text-blue-400 p-2 rounded hover:bg-blue-500/10 transition-all" title="Edit Pengguna">
+                            <i class="fa-solid fa-pen-to-square"></i>
+                        </button>
+                        <button onclick="deleteUser(${u.id})" class="text-gray-400 hover:text-rose-400 p-2 rounded hover:bg-rose-500/10 transition-all" title="Hapus Pengguna" ${u.username==='admin'?'disabled':''}>
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `}).join('');
+
+            // Render Rekap Nilai
+            const rekapBody = document.getElementById('admin-rekap-list');
+            rekapBody.innerHTML = state.submissions.length === 0 ? 
+                `<tr><td colspan="4" class="p-6 text-center text-gray-500 text-sm italic">Belum ada laporan mahasiswa yang diunggah</td></tr>` :
+                state.submissions.sort((a,b)=>b.timestamp - a.timestamp).map(s => {
+                    const topicName = labTopics.find(t=>t.id===s.topicId)?.title || s.topicId; 
+                    const isGraded = s.nilai !== null && s.nilai !== '';
+                    return `
+                <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                    <td class="p-4 text-sm font-medium">${s.studentName}</td>
+                    <td class="p-4 text-sm text-gray-300">${topicName}</td>
+                    <td class="p-4 text-sm text-center font-mono font-bold ${isGraded ? 'text-emerald-400' : 'text-gray-500'}">${isGraded ? s.nilai : '-'}</td>
+                    <td class="p-4 text-sm text-center">
+                        <span class="px-2.5 py-1 rounded text-xs font-semibold ${isGraded ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">
+                            ${isGraded ? '<i class="fa-solid fa-check mr-1"></i>Sudah Dinilai' : '<i class="fa-solid fa-clock mr-1"></i>Menunggu Dosen'}
+                        </span>
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        function openEditUser(id) {
+            const user = state.users.find(u => u.id === id);
+            if(!user) return;
+            document.getElementById('edit-user-id').value = user.id;
+            document.getElementById('edit-name').value = user.name;
+            document.getElementById('edit-username').value = user.username;
+            document.getElementById('edit-password').value = ''; // Kosongkan, hanya isi jika ingin diubah
+            document.getElementById('edit-role').value = user.role;
+            toggleModal('modal-edit-user');
+        }
+
+        function handleEditUser(e) {
+            e.preventDefault();
+            const id = parseInt(document.getElementById('edit-user-id').value);
+            const userIndex = state.users.findIndex(u => u.id === id);
+            if(userIndex === -1) return;
+
+            const newName = document.getElementById('edit-name').value.trim();
+            const newPassword = document.getElementById('edit-password').value;
+            const newRole = document.getElementById('edit-role').value;
+
+            const updatedUser = { ...state.users[userIndex], name: newName, role: newRole };
+            
+            if(newPassword) {
+                updatedUser.password = newPassword; 
+            }
+
+            saveToFirestore('users', updatedUser.id, updatedUser);
+            toggleModal('modal-edit-user');
+            e.target.reset();
+            showToast('Perubahan data pengguna berhasil disimpan', 'success');
+        }
+
+        function handleAddUser(e) {
+            e.preventDefault();
+            const newUser = {
+                id: Date.now().toString(),
+                name: document.getElementById('add-name').value.trim(),
+                username: document.getElementById('add-username').value.trim(),
+                password: document.getElementById('add-password').value,
+                role: document.getElementById('add-role').value
+            };
+            
+            if(state.users.some(u => u.username === newUser.username)) {
+                showToast('Username sudah terdaftar dalam sistem!', 'error');
+                return;
+            }
+
+            saveToFirestore('users', newUser.id, newUser);
+            toggleModal('modal-add-user');
+            e.target.reset();
+            showToast('Pengguna baru berhasil ditambahkan', 'success');
+        }
+
+        function deleteUser(id) {
+            if(confirm('Apakah Anda yakin ingin menghapus pengguna ini secara permanen?')) {
+                deleteFromFirestore('users', id);
+                showToast('Data pengguna berhasil dihapus', 'success');
+            }
+        }
+
+        // Feature: Download Excel Template
+        function downloadTemplate() {
+            const ws_data = [
+                ["Nama Lengkap", "Username", "Password", "Role"],
+                ["Joko Anwar", "joko", "12345", "mahasiswa"],
+                ["Dr. Budi S", "budi", "admin123", "dosen"]
+            ];
+            const ws = XLSX.utils.aoa_to_sheet(ws_data);
+            
+            // Set column widths
+            const wscols = [{wch: 25}, {wch: 15}, {wch: 15}, {wch: 15}];
+            ws['!cols'] = wscols;
+
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Template_User");
+            XLSX.writeFile(wb, "Template_Import_User_myFisdas.xlsx");
+            showToast('Template Excel berhasil diunduh', 'info');
+        }
+
+        function handleExcelImport(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                try {
+                    const data = new Uint8Array(event.target.result);
+                    const workbook = XLSX.read(data, {type: 'array'});
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const json = XLSX.utils.sheet_to_json(worksheet, {raw: false}); 
+                    
+                    let added = 0;
+                    let skipped = 0;
+                    
+                    json.forEach(row => {
+                        const name = row['Nama Lengkap'] || row['Nama'] || row['name'];
+                        const user = row['Username'] || row['username'];
+                        const pass = row['Password'] || row['password'];
+                        let role = (row['Role'] || row['role'])?.toString().toLowerCase().trim();
+                        
+                        if(!['admin','dosen','mahasiswa'].includes(role)) role = 'mahasiswa';
+
+                        if(name && user && pass) {
+                            if(!state.users.some(u => u.username === user.trim())) {
+                                const newUser = { id: (Date.now() + Math.random()).toString(), name: name.trim(), username: user.trim(), password: pass.toString(), role };
+                                saveToFirestore('users', newUser.id, newUser);
+                                added++;
+                            } else {
+                                skipped++;
+                            }
+                        }
+                    });
+                    
+                    if(added > 0) {
+                        showToast(`Mengimpor ${added} pengguna baru ke Cloud. ${skipped > 0 ? `(${skipped} dilewati)` : ''}`, 'info');
+                    } else {
+                        showToast(`Tidak ada data baru ditambahkan.`, 'error');
+                    }
+                } catch(err) {
+                    showToast('Gagal memproses file Excel.', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            e.target.value = ''; 
+        }
+
+        // --- DOSEN FEATURES ---
+        function renderDosen() {
+            // Render Materials
+            const listMat = document.getElementById('list-materi-dosen');
+            listMat.innerHTML = state.materials.length === 0 ? 
+                '<div class="flex flex-col items-center justify-center h-full text-gray-500 opacity-50"><i class="fa-solid fa-folder-open text-4xl mb-3"></i><p>Belum ada materi diunggah</p></div>' :
+                state.materials.sort((a,b)=>b.timestamp - a.timestamp).map(m => `
+                <div class="glass-panel p-4 rounded-xl flex justify-between items-start group border border-white/5 hover:border-purple-500/30 transition-all relative overflow-hidden">
+                    <div class="absolute left-0 top-0 bottom-0 w-1 bg-purple-500 rounded-l-xl opacity-50 group-hover:opacity-100"></div>
+                    <div class="pl-2 w-[80%]">
+                        <div class="text-[10px] font-bold tracking-wider uppercase text-purple-400 mb-1">${m.topic}</div>
+                        <div class="text-sm font-semibold mb-2 line-clamp-2 text-gray-100">${m.title}</div>
+                        <div class="flex flex-wrap gap-3 text-xs text-gray-400">
+                            <span title="Diupload"><i class="fa-regular fa-clock mr-1"></i>${new Date(m.timestamp).toLocaleDateString('id-ID')}</span>
+                            ${m.video ? `<a href="${m.video}" target="_blank" class="text-rose-400 hover:text-rose-300"><i class="fa-brands fa-youtube mr-1"></i>Video Tautan</a>` : ''}
+                            ${m.fileName ? `<span class="text-blue-400"><i class="fa-solid fa-file-lines mr-1"></i>${m.fileName}</span>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex flex-col gap-2">
+                        <button onclick="editMateri(${m.id})" class="w-8 h-8 rounded bg-blue-500/20 hover:bg-blue-500/40 text-blue-300 transition-colors flex items-center justify-center" title="Edit Materi"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button onclick="deleteMateri(${m.id})" class="w-8 h-8 rounded bg-rose-500/20 hover:bg-rose-500/40 text-rose-300 transition-colors flex items-center justify-center" title="Hapus Materi"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('');
+
+            // Render Submissions (Grading)
+            const listNilai = document.getElementById('list-penilaian');
+            listNilai.innerHTML = state.submissions.length === 0 ? 
+                `<tr><td colspan="5" class="p-6 text-center text-gray-500 text-sm italic">Belum ada laporan mahasiswa yang masuk</td></tr>` :
+                state.submissions.sort((a,b)=>b.timestamp - a.timestamp).map(s => {
+                    const topicName = labTopics.find(t=>t.id===s.topicId)?.title || s.topicId; 
+                    const hasNilai = s.nilai !== null && s.nilai !== '';
+                    
+                    return `
+                <tr class="border-b border-white/5 hover:bg-white/5 transition-colors">
+                    <td class="p-3 text-sm font-medium">${s.studentName}</td>
+                    <td class="p-3 text-xs font-semibold text-purple-300">${topicName}</td>
+                    <td class="p-3 text-sm">
+                        <a href="${s.fileData}" download="${s.fileName}" class="inline-flex items-center px-2.5 py-1 bg-white/5 hover:bg-white/10 border border-white/10 rounded text-blue-300 hover:text-blue-200 transition-colors text-xs" title="Unduh File">
+                            <i class="fa-solid fa-file-download mr-1.5"></i> ${s.fileName.substring(0,15)}${s.fileName.length>15?'...':''}
+                        </a>
+                    </td>
+                    <td class="p-3 text-sm text-center">
+                        <input type="number" id="nilai-${s.id}" value="${s.nilai || ''}" min="0" max="100" placeholder="0-100" class="w-20 bg-black/50 border ${hasNilai ? 'border-emerald-500/50 text-emerald-300' : 'border-white/20'} rounded p-1.5 text-center text-sm outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 transition-all font-mono">
+                    </td>
+                    <td class="p-3 text-sm text-center">
+                        <button onclick="saveNilai(${s.id})" class="px-3 py-1.5 rounded ${hasNilai ? 'bg-blue-500/20 hover:bg-blue-500/40 text-blue-300' : 'bg-amber-500/20 hover:bg-amber-500/40 text-amber-300'} transition-colors text-xs font-semibold" title="${hasNilai ? 'Edit / Perbarui Nilai' : 'Simpan Nilai Pertama Kali'}">
+                            ${hasNilai ? '<i class="fa-solid fa-pen-to-square mr-1"></i> Update' : '<i class="fa-solid fa-floppy-disk mr-1"></i> Simpan'}
+                        </button>
+                    </td>
+                </tr>
+            `}).join('');
+        }
+
+        async function handleUploadMateri(e) {
+            e.preventDefault();
+            const id = document.getElementById('edit-materi-id').value;
+            const topicText = document.getElementById('materi-topic').options[document.getElementById('materi-topic').selectedIndex].text; 
+            const topicVal = document.getElementById('materi-topic').value; 
+            const title = document.getElementById('materi-title').value.trim();
+            const video = document.getElementById('materi-video').value.trim();
+            const fileInput = document.getElementById('materi-file');
+            
+            let fileData = null;
+            let fileName = null;
+
+            if (fileInput.files.length > 0) {
+                const file = fileInput.files[0];
+                if(file.size > 500 * 1024) { 
+                    showToast('Ukuran file melebihi batas 500KB untuk penyimpanan Cloud. Gunakan kompresi PDF.', 'error');
+                    return;
+                }
+                fileName = file.name;
+                fileData = await new Promise(resolve => {
+                    const reader = new FileReader();
+                    reader.onload = e => resolve(e.target.result);
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            const materiObj = {
+                id: id ? id.toString() : Date.now().toString(),
+                topic: topicText, 
+                topicVal: topicVal, 
+                title, video,
+                fileName: fileName || (id ? state.materials.find(m=>m.id==id)?.fileName : null),
+                fileData: fileData || (id ? state.materials.find(m=>m.id==id)?.fileData : null),
+                dosenName: state.currentUser.name,
+                timestamp: Date.now()
+            };
+
+            saveToFirestore('materials', materiObj.id, materiObj);
+            
+            if(id) {
+                showToast('Perubahan materi berhasil disimpan', 'success');
+            } else {
+                showToast('Materi baru berhasil dipublikasikan', 'success');
+            }
+
+            resetFormMateri();
+        }
+
+        function editMateri(id) {
+            const m = state.materials.find(x => x.id === id);
+            if(!m) return;
+            document.getElementById('edit-materi-id').value = m.id;
+            // set select based on value or text
+            const select = document.getElementById('materi-topic');
+            for(let i=0; i<select.options.length; i++) {
+                if(select.options[i].text === m.topic || select.options[i].value === m.topicVal) {
+                    select.selectedIndex = i; break;
+                }
+            }
+            document.getElementById('materi-title').value = m.title;
+            document.getElementById('materi-video').value = m.video || '';
+            document.getElementById('btn-submit-materi').innerHTML = '<i class="fa-solid fa-save mr-2"></i>Perbarui Materi';
+            document.getElementById('btn-submit-materi').className = "flex-1 bg-indigo-600 hover:bg-indigo-500 py-2.5 rounded-lg font-medium transition-colors shadow-lg shadow-indigo-500/30";
+            document.getElementById('btn-cancel-materi').classList.remove('hidden');
+            
+            // Highlight file input
+            const fileLabel = document.querySelector('label[for="materi-file"]');
+            if(m.fileName) {
+                fileLabel.innerHTML = `File Modul: <span class="text-blue-300 text-xs">(Abaikan jika tidak ingin mengganti file saat ini: ${m.fileName})</span>`;
+            }
+        }
+
+        function resetFormMateri() {
+            document.getElementById('form-upload-materi').reset();
+            document.getElementById('edit-materi-id').value = '';
+            document.getElementById('btn-submit-materi').innerHTML = 'Publikasikan Materi';
+            document.getElementById('btn-submit-materi').className = "flex-1 bg-purple-600 hover:bg-purple-500 py-2.5 rounded-lg font-medium transition-colors shadow-lg shadow-purple-500/30";
+            document.getElementById('btn-cancel-materi').classList.add('hidden');
+            document.querySelector('label[for="materi-file"]').innerText = "File Modul Praktikum (PDF/Docx - Max 500KB)";
+        }
+
+        function deleteMateri(id) {
+            if(confirm('Hapus materi ini? Data file yang terlampir juga akan terhapus.')) {
+                deleteFromFirestore('materials', id);
+                showToast('Materi berhasil dihapus', 'success');
+            }
+        }
+
+        function saveNilai(id) {
+            const input = document.getElementById(`nilai-${id}`);
+            let nilai = parseInt(input.value);
+            
+            if(isNaN(nilai) || nilai < 0 || nilai > 100) {
+                showToast('Nilai harus berupa angka 0 - 100', 'error');
+                input.focus();
+                return;
+            }
+
+            const sub = state.submissions.find(s => s.id === id);
+            if(sub) {
+                sub.nilai = nilai;
+                saveToFirestore('submissions', sub.id, sub);
+                showToast('Nilai berhasil disimpan', 'success');
+                input.classList.add('bg-emerald-500/30');
+                setTimeout(()=>input.classList.remove('bg-emerald-500/30'), 500);
+            }
+        }
+
+        // --- MAHASISWA & LAB FEATURES ---
+        function renderMhs() {
+            const grid = document.getElementById('grid-labs');
+            grid.innerHTML = labTopics.map(t => `
+                <div class="glass p-6 rounded-2xl hover:-translate-y-1.5 transition-all duration-300 cursor-pointer flex flex-col group relative overflow-hidden border border-white/5 hover:border-white/20 shadow-lg" onclick="openLab('${t.id}')">
+                    <div class="absolute -right-6 -top-6 w-32 h-32 bg-gradient-to-br ${t.color} rounded-full mix-blend-screen filter blur-[40px] opacity-20 group-hover:opacity-40 transition-opacity"></div>
+                    
+                    <div class="h-14 w-14 bg-gradient-to-br ${t.color} rounded-xl flex items-center justify-center text-2xl shadow-lg mb-5 border border-white/20 relative z-10">
+                        <i class="fa-solid ${t.icon} text-white"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 text-white relative z-10 line-clamp-2 min-h-[56px]">${t.title}</h3>
+                    <p class="text-gray-400 text-xs mb-5 line-clamp-3 relative z-10 flex-1">${t.desc}</p>
+                    
+                    <div class="mt-auto pt-4 border-t border-white/10 flex items-center justify-between relative z-10">
+                        <span class="text-xs font-semibold text-gray-300 group-hover:text-white transition-colors">Buka Modul</span>
+                        <div class="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center group-hover:bg-white/20 transition-colors">
+                            <i class="fa-solid fa-arrow-right text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function openLab(topicId) {
+            state.currentTopic = labTopics.find(t => t.id === topicId);
+            document.getElementById('lab-title').innerText = state.currentTopic.title;
+            navigate('lab');
+            
+            // Load Materials
+            // Need robust matching. TopicId from labTopics vs topicVal/topic text from materials.
+            const topicData = labTopics.find(t=>t.id === topicId);
+            // We'll check if material topic matches dropdown text exactly OR if we stored topicVal matching id
+            const mats = state.materials.filter(m => {
+                const isMatchText = m.topic.toLowerCase().includes(topicData.title.toLowerCase());
+                const isMatchVal = m.topicVal === topicData.title; // based on select option value
+                return isMatchText || isMatchVal;
+            });
+            
+            const matContainer = document.getElementById('lab-materials');
+            matContainer.innerHTML = mats.length === 0 ? '<div class="text-center p-4 border border-dashed border-white/20 rounded-lg"><p class="text-xs text-gray-400"><i class="fa-solid fa-circle-info mb-2 text-lg"></i><br>Belum ada referensi materi yang diunggah dosen untuk modul ini.</p></div>' :
+                mats.map(m => `
+                <div class="glass-panel p-3.5 rounded-lg text-sm border-l-2 border-emerald-500 hover:bg-white/5 transition-colors group">
+                    <p class="font-semibold text-gray-100 mb-2 leading-tight">${m.title}</p>
+                    <div class="flex flex-col gap-2">
+                        ${m.video ? `<a href="${m.video}" target="_blank" class="inline-flex items-center text-xs text-rose-400 hover:text-rose-300 w-fit px-2 py-1 bg-rose-500/10 rounded"><i class="fa-brands fa-youtube mr-1.5 text-base"></i> Tonton Instruksi</a>` : ''}
+                        ${m.fileData ? `<a href="${m.fileData}" download="${m.fileName}" class="inline-flex items-center text-xs text-blue-400 hover:text-blue-300 w-fit px-2 py-1 bg-blue-500/10 rounded"><i class="fa-solid fa-download mr-1.5 text-base"></i> Unduh ${m.fileName.length>20?m.fileName.substring(0,18)+'...':m.fileName}</a>` : ''}
+                    </div>
+                </div>
+            `).join('');
+
+            // Hide upload tugas for Dosen, show for Mhs
+            const uploadArea = document.getElementById('mhs-upload-area');
+            if(state.currentUser.role === 'mahasiswa') {
+                uploadArea.style.display = 'block';
+                // Check if already submitted
+                const existingSub = state.submissions.find(s => s.studentUsername === state.currentUser.username && s.topicId === topicId);
+                const btn = uploadArea.querySelector('button');
+                if(existingSub) {
+                    btn.innerHTML = '<i class="fa-solid fa-check-circle mr-2"></i>Perbarui Laporan Tersimpan';
+                    btn.className = "w-full bg-emerald-600 hover:bg-emerald-500 text-sm py-2 rounded-lg transition-colors font-semibold shadow-lg shadow-emerald-500/20";
+                    if(existingSub.nilai) {
+                        btn.innerHTML = `Dinilai: ${existingSub.nilai}/100`;
+                        btn.disabled = true;
+                        btn.className = "w-full bg-gray-600 text-gray-300 cursor-not-allowed text-sm py-2 rounded-lg font-semibold";
+                        document.getElementById('mhs-tugas-file').style.display = 'none';
+                    } else {
+                        btn.disabled = false;
+                        document.getElementById('mhs-tugas-file').style.display = 'block';
+                    }
+                } else {
+                    btn.innerHTML = 'Kirim Laporan';
+                    btn.className = "w-full bg-purple-600 hover:bg-purple-500 text-sm py-2 rounded-lg transition-colors font-semibold shadow-lg shadow-purple-500/20";
+                    btn.disabled = false;
+                    document.getElementById('mhs-tugas-file').style.display = 'block';
+                }
+            }
+            else uploadArea.style.display = 'none';
+
+            renderChat();
+            initSimulation(topicId);
+        }
+
+        // -- CHAT DISKUSI --
+        function renderChat() {
+            const chatContainer = document.getElementById('lab-discussion');
+            const msgs = state.discussions.filter(d => d.topicId === state.currentTopic.id);
+            
+            chatContainer.innerHTML = msgs.length === 0 ? '<div class="text-center text-xs text-gray-500 mt-4 italic">Belum ada obrolan. Mulai diskusi!</div>' : 
+            msgs.map(m => {
+                const isMe = m.senderUsername === state.currentUser.username;
+                const isDosen = m.role === 'dosen';
+                return `
+                <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} mb-1">
+                    <div class="text-[9px] text-gray-400 mb-0.5 mx-1 flex items-center gap-1">
+                        ${isDosen && !isMe ? '<i class="fa-solid fa-chalkboard-user text-purple-400"></i>' : ''}
+                        ${m.senderName} 
+                        <span class="opacity-50">• ${new Date(m.timestamp).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                    </div>
+                    <div class="${isMe ? 'bg-blue-600 text-white rounded-br-none' : isDosen ? 'bg-purple-900/60 border border-purple-500/30 text-white rounded-bl-none' : 'bg-gray-800 text-gray-200 rounded-bl-none'} px-3 py-2 rounded-xl max-w-[90%] break-words shadow-sm text-[13px] leading-relaxed">
+                        ${m.message}
+                    </div>
+                </div>
+            `}).join('');
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function handleSendChat(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const msg = input.value.trim();
+            if(!msg) return;
+
+            const chatObj = {
+                id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+                topicId: state.currentTopic.id,
+                senderUsername: state.currentUser.username,
+                senderName: state.currentUser.name,
+                role: state.currentUser.role,
+                message: msg,
+                timestamp: Date.now()
+            };
+
+            saveToFirestore('discussions', chatObj.id, chatObj);
+            input.value = '';
+        }
+
+        // -- UPLOAD TUGAS MHS --
+        async function submitTugas() {
+            const fileInput = document.getElementById('mhs-tugas-file');
+            if(fileInput.files.length === 0) {
+                showToast('Pilih file dokumen laporan praktikum terlebih dahulu', 'error'); return;
+            }
+            
+            const file = fileInput.files[0];
+            if(file.size > 500 * 1024) {
+                showToast('Ukuran file melebihi 500KB batas Cloud. Harap kompres file Anda.', 'error'); return;
+            }
+
+            const fileData = await new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(e.target.result);
+                reader.readAsDataURL(file);
+            });
+
+            const existingIdx = state.submissions.findIndex(s => s.studentUsername === state.currentUser.username && s.topicId === state.currentTopic.id);
+            const subId = existingIdx !== -1 ? state.submissions[existingIdx].id : Date.now().toString();
+            
+            const sub = {
+                id: subId,
+                topicId: state.currentTopic.id, 
+                studentUsername: state.currentUser.username,
+                studentName: state.currentUser.name,
+                fileName: file.name,
+                fileData: fileData,
+                nilai: existingIdx !== -1 ? state.submissions[existingIdx].nilai : null,
+                timestamp: Date.now()
+            };
+
+            saveToFirestore('submissions', subId, sub);
+            fileInput.value = '';
+            showToast('Laporan praktikum sedang dikirim ke Cloud...', 'info');
+        }
+
+        // --- CANVAS SIMULATIONS CORE ---
+        function initSimulation(topicId) {
+            const canvas = document.getElementById('simCanvas');
+            const ctx = canvas.getContext('2d');
+            const controls = document.getElementById('sim-controls');
+            controls.innerHTML = '';
+            
+            // Resize canvas to fit container properly based on device pixel ratio for sharp text
+            function resize() {
+                const container = canvas.parentElement;
+                const rect = container.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                canvas.width = rect.width * dpr;
+                canvas.height = rect.height * dpr;
+                ctx.scale(dpr, dpr);
+                canvas.style.width = `${rect.width}px`;
+                canvas.style.height = `${rect.height}px`;
+                
+                // Redraw based on current state
+                if(topicId === 'ohm') drawOhm(ctx, canvas);
+                else if(topicId === 'parabola') drawParabola(ctx, canvas, false);
+                else if(topicId === 'lensa') drawLensa(ctx, canvas);
+                else if(topicId === 'seri_paralel') drawSeriParalel(ctx, canvas);
+                else if(topicId === 'medan_magnet') drawMedanMagnet(ctx, canvas);
+                else if(topicId === 'prisma') drawPrisma(ctx, canvas);
+                else drawGeneric(ctx, canvas, topicId);
+            }
+            window.removeEventListener('resize', resize);
+            window.addEventListener('resize', resize);
+            
+
+            if(simAnimationId) cancelAnimationFrame(simAnimationId);
+
+            // Base control styling
+            const rangeClass = "w-full mt-2 h-2 bg-gray-700 rounded-lg appearance-none cursor-pointer accent-cyan-500 focus:outline-none focus:ring-2 focus:ring-cyan-500/50";
+            const labelClass = "text-sm font-medium text-gray-300 flex justify-between";
+
+            // Setup state & UI based on topic
+            if(topicId === 'ohm') {
+                state.simState = { v: 12, r: 100 };
+                controls.innerHTML = `
+                    <div class="bg-black/20 p-3 rounded-lg"><label class="${labelClass}"><span>Tegangan Baterai (V)</span> <span id="val-v" class="font-mono text-cyan-400">12 V</span></label><input type="range" min="1" max="24" value="12" class="${rangeClass}" oninput="state.simState.v=this.value; document.getElementById('val-v').innerText=this.value+' V'; drawOhm(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'))"></div>
+                    <div class="bg-black/20 p-3 rounded-lg"><label class="${labelClass}"><span>Hambatan Resistor (R)</span> <span id="val-r" class="font-mono text-cyan-400">100 Ω</span></label><input type="range" min="10" max="500" value="100" class="${rangeClass}" oninput="state.simState.r=this.value; document.getElementById('val-r').innerText=this.value+' Ω'; drawOhm(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'))"></div>
+                `;
+                // delay slight to let container size settle
+                setTimeout(()=>resize(), 10);
+            } 
+            else if (topicId === 'parabola') {
+                state.simState = { angle: 45, v0: 20, t: 0, running: false, history: [] };
+                controls.innerHTML = `
+                    <div class="bg-black/20 p-3 rounded-lg"><label class="${labelClass}"><span>Sudut Elevasi (θ)</span> <span id="val-a" class="font-mono text-cyan-400">45°</span></label><input type="range" min="0" max="90" value="45" class="${rangeClass}" oninput="state.simState.angle=this.value; document.getElementById('val-a').innerText=this.value+'°'; drawParabola(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'), true)"></div>
+                    <div class="bg-black/20 p-3 rounded-lg"><label class="${labelClass}"><span>Kecepatan Awal (v₀)</span> <span id="val-v0" class="font-mono text-cyan-400">20 m/s</span></label><input type="range" min="5" max="50" value="20" class="${rangeClass}" oninput="state.simState.v0=this.value; document.getElementById('val-v0').innerText=this.value+' m/s'; drawParabola(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'), true)"></div>
+                    <div class="col-span-1 md:col-span-2 flex gap-3 mt-1">
+                        <button onclick="startParabola()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 py-2.5 rounded-lg font-bold text-sm transition-colors shadow-lg shadow-emerald-500/20"><i class="fa-solid fa-play mr-2"></i>Luncurkan Proyektil</button>
+                        <button onclick="drawParabola(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'), true)" class="px-6 bg-slate-600 hover:bg-slate-500 py-2.5 rounded-lg font-bold text-sm transition-colors"><i class="fa-solid fa-rotate-left"></i></button>
+                    </div>
+                `;
+                setTimeout(()=>resize(), 10);
+            }
+            else if (topicId === 'lensa') {
+                 state.simState = { f: 50, s: 150 }; 
+                 controls.innerHTML = `
+                    <div class="bg-black/20 p-3 rounded-lg"><label class="${labelClass}"><span>Fokus (f) <span class="text-[10px] opacity-70 ml-1">+Cembung / -Cekung</span></span> <span id="val-f" class="font-mono text-cyan-400">50 cm</span></label><input type="range" min="-100" max="100" value="50" class="${rangeClass}" oninput="if(this.value==0)this.value=1; state.simState.f=parseInt(this.value); document.getElementById('val-f').innerText=this.value+' cm'; drawLensa(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'))"></div>
+                    <div class="bg-black/20 p-3 rounded-lg"><label class="${labelClass}"><span>Jarak Benda (s)</span> <span id="val-s" class="font-mono text-cyan-400">150 cm</span></label><input type="range" min="10" max="300" value="150" class="${rangeClass}" oninput="state.simState.s=parseInt(this.value); document.getElementById('val-s').innerText=this.value+' cm'; drawLensa(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'))"></div>
+                `;
+                setTimeout(()=>resize(), 10);
+            }
+            // TAMBAHAN: Seri Paralel
+            else if (topicId === 'seri_paralel') {
+                state.simState = { r1: 10, r2: 10, mode: 'seri' };
+                controls.innerHTML = `
+                    <div class="col-span-1 md:col-span-2 flex gap-2 mb-2">
+                        <button onclick="state.simState.mode='seri'; document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('ring-2')); this.classList.add('ring-2'); drawSeriParalel(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'))" class="mode-btn ring-2 ring-cyan-500 flex-1 bg-slate-700 py-2 rounded text-sm font-medium">Rangkaian Seri</button>
+                        <button onclick="state.simState.mode='paralel'; document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('ring-2')); this.classList.add('ring-2'); drawSeriParalel(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'))" class="mode-btn flex-1 bg-slate-700 py-2 rounded text-sm font-medium">Rangkaian Paralel</button>
+                    </div>
+                    <div class="bg-black/20 p-3 rounded-lg"><label class="${labelClass}"><span>Resistor 1 (R1)</span> <span id="val-r1" class="font-mono text-cyan-400">10 Ω</span></label><input type="range" min="1" max="100" value="10" class="${rangeClass}" oninput="state.simState.r1=parseInt(this.value); document.getElementById('val-r1').innerText=this.value+' Ω'; drawSeriParalel(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'))"></div>
+                    <div class="bg-black/20 p-3 rounded-lg"><label class="${labelClass}"><span>Resistor 2 (R2)</span> <span id="val-r2" class="font-mono text-cyan-400">10 Ω</span></label><input type="range" min="1" max="100" value="10" class="${rangeClass}" oninput="state.simState.r2=parseInt(this.value); document.getElementById('val-r2').innerText=this.value+' Ω'; drawSeriParalel(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'))"></div>
+                `;
+                setTimeout(()=>resize(), 10);
+            }
+            // TAMBAHAN: Medan Magnet
+            else if (topicId === 'medan_magnet') {
+                 state.simState = { i: 5, dir: 1 }; // Arus, Arah
+                 controls.innerHTML = `
+                    <div class="bg-black/20 p-3 rounded-lg"><label class="${labelClass}"><span>Kuat Arus Kawat (I)</span> <span id="val-i" class="font-mono text-cyan-400">5 A</span></label><input type="range" min="1" max="20" value="5" class="${rangeClass}" oninput="state.simState.i=parseInt(this.value); document.getElementById('val-i').innerText=this.value+' A'; drawMedanMagnet(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'))"></div>
+                    <div class="bg-black/20 p-3 rounded-lg flex items-center justify-between">
+                        <span class="text-sm font-medium text-gray-300">Arah Arus Listrik:</span>
+                        <button onclick="state.simState.dir *= -1; this.innerHTML = state.simState.dir===1 ? '<i class=&quot;fa-solid fa-arrow-up mr-2&quot;></i>Ke Atas' : '<i class=&quot;fa-solid fa-arrow-down mr-2&quot;></i>Ke Bawah'; drawMedanMagnet(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'))" class="bg-indigo-600 px-4 py-2 rounded text-sm font-bold shadow-md w-32"><i class="fa-solid fa-arrow-up mr-2"></i>Ke Atas</button>
+                    </div>
+                `;
+                setTimeout(()=>resize(), 10);
+            }
+            // TAMBAHAN: Prisma
+            else if (topicId === 'prisma') {
+                 state.simState = { wl: 500 }; // Wavelength approx visual
+                 controls.innerHTML = `
+                    <div class="col-span-1 md:col-span-2 bg-black/20 p-3 rounded-lg">
+                        <label class="${labelClass}"><span>Panjang Gelombang Cahaya</span> <span id="val-wl" class="font-mono text-cyan-400">500 nm (Hijau)</span></label>
+                        <input type="range" min="400" max="700" value="500" class="w-full mt-3 h-3 rounded-lg appearance-none cursor-pointer focus:outline-none" style="background: linear-gradient(to right, violet, indigo, blue, green, yellow, orange, red);" oninput="state.simState.wl=parseInt(this.value); updatePrismaColor(this.value); drawPrisma(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'))">
+                    </div>
+                `;
+                
+                window.updatePrismaColor = function(val) {
+                    let colorName = "Merah";
+                    if(val<450) colorName="Ungu/Biru";
+                    else if(val<500) colorName="Biru/Cyan";
+                    else if(val<570) colorName="Hijau";
+                    else if(val<590) colorName="Kuning";
+                    else if(val<620) colorName="Jingga";
+                    document.getElementById('val-wl').innerText = `${val} nm (${colorName})`;
+                }
+                setTimeout(()=>resize(), 10);
+            }
+            else {
+                state.simState = { val: 50 };
+                controls.innerHTML = `
+                    <div class="col-span-1 md:col-span-2 text-center text-sm text-gray-400 bg-white/5 p-4 rounded border border-white/5 border-dashed">
+                        <i class="fa-solid fa-sliders text-2xl mb-2 opacity-50"></i><br>
+                        Gunakan slider untuk manipulasi variabel abstrak sistem ini.
+                    </div>
+                    <div class="col-span-1 md:col-span-2 bg-black/20 p-3 rounded-lg">
+                        <label class="${labelClass}"><span>Intensitas Variabel</span> <span id="val-gen" class="font-mono text-cyan-400">50%</span></label>
+                        <input type="range" min="1" max="100" value="50" class="${rangeClass}" oninput="state.simState.val=this.value; document.getElementById('val-gen').innerText=this.value+'%'; drawGeneric(document.getElementById('simCanvas').getContext('2d'), document.getElementById('simCanvas'), '${topicId}')">
+                    </div>
+                `;
+                setTimeout(()=>resize(), 10);
+            }
+        }
+
+        // --- SPECIFIC DRAWING FUNCTIONS ---
+        // Need rect info because canvas width/height are physical pixels due to DPR scale
+        function getW(canvas) { return parseInt(canvas.style.width); }
+        function getH(canvas) { return parseInt(canvas.style.height); }
+        
+        // 1. Hukum Ohm
+        function drawOhm(ctx, canvas) {
+            const w = getW(canvas) || canvas.width;
+            const h = getH(canvas) || canvas.height;
+            ctx.clearRect(0,0, w, h);
+            const { v, r } = state.simState;
+            const i = (v / r).toFixed(3); 
+
+            const cx = w/2;
+            const cy = h/2;
+
+            // Draw Background Grid
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 1;
+            for(let x=0; x<w; x+=20) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,h); ctx.stroke(); }
+            for(let y=0; y<h; y+=20) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = '#94a3b8'; // wire color
+            
+            // Wires
+            ctx.beginPath();
+            ctx.rect(cx - 150, cy - 100, 300, 200);
+            ctx.stroke();
+
+            // Battery (left)
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(cx - 170, cy - 25, 40, 50); // clear wire behind
+            
+            ctx.fillStyle = '#e2e8f0'; // battery body
+            ctx.fillRect(cx - 165, cy - 20, 30, 40);
+            ctx.fillStyle = '#ef4444'; // positive pole
+            ctx.fillRect(cx - 160, cy - 25, 20, 5);
+            ctx.fillStyle = '#3b82f6'; // negative stripe
+            ctx.fillRect(cx - 165, cy + 15, 30, 5);
+            
+            ctx.fillStyle = '#cbd5e1';
+            ctx.font = 'bold 14px "Inter", sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${v} V`, cx - 200, cy + 5);
+
+            // Resistor (top)
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(cx - 45, cy - 115, 90, 30); // clear wire
+
+            // Draw resistor zigzag
+            ctx.beginPath();
+            ctx.moveTo(cx - 45, cy - 100);
+            ctx.lineTo(cx - 35, cy - 115);
+            ctx.lineTo(cx - 15, cy - 85);
+            ctx.lineTo(cx + 5, cy - 115);
+            ctx.lineTo(cx + 25, cy - 85);
+            ctx.lineTo(cx + 35, cy - 100);
+            ctx.lineTo(cx + 45, cy - 100);
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = '#fcd34d';
+            ctx.fillText(`${r} Ω`, cx, cy - 125);
+
+            // Ammeter (right)
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath(); ctx.arc(cx + 150, cy, 32, 0, Math.PI*2); ctx.fill(); // clear
+
+            ctx.beginPath();
+            ctx.arc(cx + 150, cy, 30, 0, Math.PI*2);
+            ctx.fillStyle = '#1e293b';
+            ctx.fill();
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 22px Arial';
+            ctx.fillText('A', cx + 150, cy - 5);
+            
+            // Display screen on ammeter
+            ctx.fillStyle = '#000';
+            ctx.fillRect(cx + 130, cy + 5, 40, 18);
+            ctx.fillStyle = '#10b981'; // green text
+            ctx.font = '12px monospace';
+            ctx.fillText(`${i}`, cx + 150, cy + 18);
+
+            // Electrons movement simulation (static rep for now)
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.8)';
+            const numE = Math.min(parseInt(v)*2, 40); 
+            for(let j=0; j<numE; j++) {
+                ctx.beginPath();
+                ctx.arc(cx - 145 + Math.random()*290, cy + 100, 3, 0, Math.PI*2);
+                ctx.fill();
+            }
+            
+            // Equation helper
+            ctx.fillStyle = 'rgba(255,255,255,0.1)';
+            ctx.fillRect(cx - 60, cy - 20, 120, 40);
+            ctx.fillStyle = '#94a3b8';
+            ctx.font = '12px Arial';
+            ctx.fillText(`I = V / R`, cx, cy - 3);
+            ctx.fillStyle = '#fff';
+            ctx.fillText(`${i} = ${v} / ${r}`, cx, cy + 12);
+            
+            ctx.textAlign = 'left'; // reset
+        }
+
+        // 2. Gerak Parabola
+        function drawParabola(ctx, canvas, reset=false) {
+            const w = getW(canvas) || canvas.width;
+            const h = getH(canvas) || canvas.height;
+            
+            if(reset) {
+                state.simState.t = 0;
+                state.simState.running = false;
+                state.simState.history = [];
+                if(simAnimationId) cancelAnimationFrame(simAnimationId);
+            }
+
+            ctx.clearRect(0,0, w, h);
+            const { angle, v0, t, history } = state.simState;
+            const g = 9.8;
+            const rad = angle * Math.PI / 180;
+            
+            const scale = 4; // px per meter (adjust to fit screen)
+            const ox = 40;
+            const oy = h - 60; // ground level
+
+            // Background Grid
+            ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+            ctx.lineWidth = 1;
+            for(let y=oy; y>0; y-=scale*10) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); } // every 10m
+            for(let x=ox; x<w; x+=scale*10) { ctx.beginPath(); ctx.moveTo(x,oy); ctx.lineTo(x,0); ctx.stroke(); }
+
+            // Draw Ground
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, oy, w, h-oy);
+            ctx.beginPath();
+            ctx.moveTo(0, oy);
+            ctx.lineTo(w, oy);
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Calculate current pos
+            const x = v0 * Math.cos(rad) * t;
+            const y = (v0 * Math.sin(rad) * t) - (0.5 * g * t * t);
+            
+            const px = ox + (x * scale);
+            const py = oy - (y * scale);
+
+            if(state.simState.running) {
+                if(py <= oy) {
+                    history.push({x: px, y: py});
+                }
+                if(py > oy && t > 0) {
+                     state.simState.running = false; 
+                } else {
+                    state.simState.t += 0.05; // speed of sim
+                    simAnimationId = requestAnimationFrame(() => drawParabola(ctx, canvas));
+                }
+            }
+
+            // Draw History Trajectory
+            if(history.length > 0) {
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.6)';
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 4]);
+                history.forEach((pt, i) => {
+                    if(i===0) ctx.moveTo(pt.x, pt.y);
+                    else ctx.lineTo(pt.x, pt.y);
+                });
+                ctx.stroke();
+                ctx.setLineDash([]);
+            }
+
+            // Draw Cannon Base
+            ctx.fillStyle = '#64748b';
+            ctx.beginPath(); ctx.arc(ox, oy, 15, Math.PI, 0); ctx.fill();
+            
+            // Draw Cannon Barrel (rotated)
+            ctx.save();
+            ctx.translate(ox, oy);
+            ctx.rotate(-rad);
+            ctx.fillStyle = '#475569';
+            ctx.fillRect(0, -5, 25, 10);
+            ctx.restore();
+            
+            // Draw Projectile
+            ctx.beginPath();
+            ctx.arc(px, Math.min(py, oy), 6, 0, Math.PI*2);
+            ctx.fillStyle = '#ef4444';
+            ctx.fill();
+            ctx.shadowColor = '#ef4444';
+            ctx.shadowBlur = 10;
+            ctx.fill();
+            ctx.shadowBlur = 0; // reset
+
+            // Max Height & Range Markers (Analytical)
+            const t_max = (v0 * Math.sin(rad)) / g;
+            const h_max = (v0 * Math.sin(rad) * t_max) - (0.5 * g * t_max * t_max);
+            const x_max = (v0*v0 * Math.sin(2*rad)) / g;
+            
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.2)';
+            ctx.fillRect(ox, oy - (h_max*scale), (x_max*scale), h_max*scale);
+
+            // Dashboard Info
+            ctx.fillStyle = 'rgba(0,0,0,0.6)';
+            ctx.fillRect(10, 10, 240, 80);
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+            ctx.strokeRect(10,10, 240, 80);
+            
+            ctx.fillStyle = '#e2e8f0';
+            ctx.font = '12px monospace';
+            ctx.fillText(`Waktu (t) : ${t.toFixed(2)} s`, 20, 30);
+            ctx.fillText(`Jarak (x) : ${x.toFixed(1)} m (Max: ${x_max.toFixed(1)}m)`, 20, 50);
+            ctx.fillText(`Tinggi (y): ${Math.max(0,y).toFixed(1)} m (Max: ${h_max.toFixed(1)}m)`, 20, 70);
+        }
+
+        function startParabola() {
+            state.simState.t = 0;
+            state.simState.history = [];
+            state.simState.running = true;
+            if(simAnimationId) cancelAnimationFrame(simAnimationId);
+            const canvas = document.getElementById('simCanvas');
+            drawParabola(canvas.getContext('2d'), canvas);
+        }
+
+        // 3. Lensa
+        function drawLensa(ctx, canvas) {
+            const w = getW(canvas) || canvas.width;
+            const h = getH(canvas) || canvas.height;
+            ctx.clearRect(0,0, w, h);
+            const { f, s } = state.simState;
+            const cx = w / 2;
+            const cy = h / 2;
+            const scale = 1.5; // px per cm
+
+            // Optical axis
+            ctx.beginPath();
+            ctx.moveTo(0, cy);
+            ctx.lineTo(w, cy);
+            ctx.strokeStyle = 'rgba(255,255,255,0.2)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            // Draw Lens
+            ctx.beginPath();
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            
+            const lensH = 80;
+            if(f > 0) { // Cembung (Convex)
+                ctx.moveTo(cx, cy - lensH);
+                ctx.quadraticCurveTo(cx + 20, cy, cx, cy + lensH);
+                ctx.quadraticCurveTo(cx - 20, cy, cx, cy - lensH);
+            } else { // Cekung (Concave)
+                ctx.moveTo(cx - 15, cy - lensH);
+                ctx.lineTo(cx + 15, cy - lensH);
+                ctx.quadraticCurveTo(cx + 5, cy, cx + 15, cy + lensH);
+                ctx.lineTo(cx - 15, cy + lensH);
+                ctx.quadraticCurveTo(cx - 5, cy, cx - 15, cy - lensH);
+            }
+            ctx.fill();
+            ctx.stroke();
+
+            // Focal points F1 & F2
+            const fpx = f * scale;
+            ctx.fillStyle = '#f43f5e';
+            const drawPoint = (x, lbl) => {
+                ctx.beginPath(); ctx.arc(x, cy, 3, 0, Math.PI*2); ctx.fill();
+                ctx.fillStyle = '#cbd5e1'; ctx.font='12px Arial'; ctx.fillText(lbl, x-4, cy+18);
+                ctx.fillStyle = '#f43f5e';
+            };
+            drawPoint(cx + fpx, f>0?'F2':'F1');
+            drawPoint(cx - fpx, f>0?'F1':'F2');
+
+            // Object
+            const objX = cx - (s * scale);
+            const objH = 40; 
+            ctx.strokeStyle = '#10b981'; // green object
+            ctx.lineWidth = 3;
+            // Draw arrow base to tip
+            ctx.beginPath(); ctx.moveTo(objX, cy); ctx.lineTo(objX, cy - objH); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(objX-4, cy - objH + 6); ctx.lineTo(objX, cy - objH); ctx.lineTo(objX+4, cy - objH + 6); ctx.stroke();
+            
+            ctx.fillStyle = '#10b981';
+            ctx.fillText('Benda', objX - 15, cy + 20);
+
+            // Calculation: 1/f = 1/s + 1/s'
+            let s_prime = 0;
+            if(s !== f) {
+                s_prime = (s * f) / (s - f);
+                const mag = Math.abs(s_prime / s);
+                const imgX = cx + (s_prime * scale);
+                const imgH = objH * mag;
+                const isReal = s_prime > 0;
+                
+                // --- Ray Tracing ---
+                ctx.lineWidth = 1;
+                
+                // Ray 1: Parallel to principal axis
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(244, 63, 94, 0.7)'; // Rose
+                ctx.moveTo(objX, cy - objH); // from tip
+                ctx.lineTo(cx, cy - objH); // to lens
+                
+                // Refraction Ray 1
+                if(f > 0) { // Cembung: refracts through real focus (F2)
+                    // Extend line passing through (cx, cy-objH) and (cx+fpx, cy)
+                    const m = (cy - (cy - objH)) / ((cx + fpx) - cx); // slope
+                    ctx.lineTo(cx + w, cy - objH + m*w);
+                } else { // Cekung: refracts as if from virtual focus (F1)
+                     const m = ((cy - objH) - cy) / (cx - (cx - Math.abs(fpx)));
+                     ctx.lineTo(cx + w, cy - objH + m*w);
+                     // virtual extension backwards
+                     ctx.setLineDash([3,3]);
+                     ctx.moveTo(cx, cy - objH);
+                     ctx.lineTo(cx - Math.abs(fpx), cy);
+                     ctx.setLineDash([]);
+                }
+                ctx.stroke();
+                
+                // Ray 2: Through optical center (straight)
+                ctx.beginPath();
+                ctx.strokeStyle = 'rgba(234, 179, 8, 0.7)'; // Yellow
+                ctx.moveTo(objX, cy - objH);
+                const dx = cx - objX;
+                const dy = cy - (cy - objH);
+                ctx.lineTo(cx + dx*3, cy + dy*3); // extend forward
+                if(!isReal) {
+                    // extend backward for virtual image
+                    ctx.setLineDash([3,3]);
+                    ctx.moveTo(cx, cy);
+                    ctx.lineTo(cx - dx, cy - dy);
+                    ctx.setLineDash([]);
+                }
+                ctx.stroke();
+
+                // Draw Image
+                ctx.strokeStyle = isReal ? '#3b82f6' : '#a855f7'; // Blue real, Purple virtual
+                ctx.fillStyle = isReal ? '#3b82f6' : '#a855f7';
+                
+                if(!isReal) ctx.setLineDash([5,5]);
+                ctx.lineWidth = 3;
+                
+                const dir = isReal ? 1 : -1; // inverted if real, upright if virtual (mostly)
+                ctx.beginPath(); 
+                ctx.moveTo(imgX, cy); 
+                ctx.lineTo(imgX, cy + (imgH * dir)); 
+                ctx.stroke();
+                
+                // Image arrow head
+                ctx.beginPath(); 
+                ctx.moveTo(imgX-4, cy + (imgH * dir) - (6*dir)); 
+                ctx.lineTo(imgX, cy + (imgH * dir)); 
+                ctx.lineTo(imgX+4, cy + (imgH * dir) - (6*dir)); 
+                ctx.stroke();
+                
+                ctx.setLineDash([]);
+                
+                // Info text
+                ctx.font = '12px Arial';
+                const sftText = isReal ? 'Nyata, Terbalik' : 'Maya, Tegak';
+                ctx.fillText(`Bayangan`, imgX + 10, cy + (imgH*dir)/2);
+                
+                // Data Panel
+                ctx.fillStyle = 'rgba(0,0,0,0.6)';
+                ctx.fillRect(10, 10, 200, 70);
+                ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+                ctx.strokeRect(10,10, 200, 70);
+                
+                ctx.fillStyle = '#e2e8f0';
+                ctx.font = '11px monospace';
+                ctx.fillText(`s' (Jarak Bayangan): ${s_prime.toFixed(1)} cm`, 20, 30);
+                ctx.fillText(`M (Perbesaran)   : ${mag.toFixed(2)} x`, 20, 50);
+                ctx.fillText(`Sifat            : ${sftText}`, 20, 70);
+
+            } else {
+                ctx.fillStyle = '#ef4444';
+                ctx.fillText("Benda tepat di titik fokus. Bayangan terbentuk di tak terhingga.", 20, 30);
+            }
+        }
+
+        // 4. Seri Paralel
+        function drawSeriParalel(ctx, canvas) {
+            const w = getW(canvas) || canvas.width;
+            const h = getH(canvas) || canvas.height;
+            ctx.clearRect(0,0, w, h);
+            const { r1, r2, mode } = state.simState;
+            
+            const v = 12; // fixed voltage source for demo
+            let r_tot, i_tot;
+            
+            if(mode === 'seri') {
+                r_tot = r1 + r2;
+                i_tot = v / r_tot;
+            } else {
+                r_tot = (r1 * r2) / (r1 + r2);
+                i_tot = v / r_tot;
+            }
+
+            const cx = w/2;
+            const cy = h/2 + 20;
+
+            ctx.lineWidth = 3;
+            ctx.strokeStyle = '#94a3b8';
+
+            // Draw Source (Bottom)
+            ctx.beginPath();
+            ctx.moveTo(cx - 100, cy + 80); ctx.lineTo(cx - 20, cy + 80);
+            ctx.moveTo(cx + 20, cy + 80); ctx.lineTo(cx + 100, cy + 80);
+            ctx.stroke();
+            
+            // Battery symbol
+            ctx.beginPath(); ctx.moveTo(cx - 20, cy + 65); ctx.lineTo(cx - 20, cy + 95); ctx.stroke(); // Long
+            ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx - 5, cy + 70); ctx.lineTo(cx - 5, cy + 90); ctx.stroke(); // Short
+            ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx + 10, cy + 65); ctx.lineTo(cx + 10, cy + 95); ctx.stroke(); // Long
+            ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(cx + 20, cy + 70); ctx.lineTo(cx + 20, cy + 90); ctx.stroke(); // Short
+            ctx.lineWidth = 3;
+            
+            ctx.fillStyle = '#fff'; ctx.font='14px monospace'; ctx.textAlign='center';
+            ctx.fillText(`${v}V`, cx, cy + 110);
+
+            // Draw Resistors based on mode
+            const drawRes = (x, y, val, lbl) => {
+                ctx.fillStyle = '#0f172a'; ctx.fillRect(x-20, y-10, 40, 20); // clear
+                ctx.beginPath();
+                ctx.moveTo(x-20, y); ctx.lineTo(x-15, y-10); ctx.lineTo(x-5, y+10); ctx.lineTo(x+5, y-10); ctx.lineTo(x+15, y+10); ctx.lineTo(x+20, y);
+                ctx.strokeStyle = '#f59e0b'; ctx.stroke();
+                ctx.fillStyle = '#cbd5e1'; ctx.font='12px Arial';
+                ctx.fillText(`${lbl}: ${val}Ω`, x, y - 15);
+            };
+
+            ctx.strokeStyle = '#94a3b8';
+            if(mode === 'seri') {
+                // Loop
+                ctx.beginPath();
+                ctx.moveTo(cx - 100, cy + 80); ctx.lineTo(cx - 100, cy - 50);
+                ctx.lineTo(cx + 100, cy - 50); ctx.lineTo(cx + 100, cy + 80);
+                ctx.stroke();
+                
+                drawRes(cx - 40, cy - 50, r1, 'R1');
+                drawRes(cx + 40, cy - 50, r2, 'R2');
+            } else {
+                // Main Loop
+                ctx.beginPath();
+                ctx.moveTo(cx - 100, cy + 80); ctx.lineTo(cx - 100, cy - 20);
+                ctx.lineTo(cx + 100, cy - 20); ctx.lineTo(cx + 100, cy + 80);
+                ctx.stroke();
+                
+                // Parallel branch
+                ctx.beginPath();
+                ctx.moveTo(cx - 100, cy - 80); ctx.lineTo(cx - 100, cy - 20); // left connect
+                ctx.moveTo(cx + 100, cy - 80); ctx.lineTo(cx + 100, cy - 20); // right connect
+                ctx.moveTo(cx - 100, cy - 80); ctx.lineTo(cx + 100, cy - 80); // top branch
+                ctx.stroke();
+
+                drawRes(cx, cy - 20, r1, 'R1');
+                drawRes(cx, cy - 80, r2, 'R2');
+            }
+
+            // Calculations Box
+            ctx.fillStyle = 'rgba(0,0,0,0.6)';
+            ctx.fillRect(10, 10, 200, 80);
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+            ctx.strokeRect(10,10, 200, 80);
+            
+            ctx.textAlign = 'left';
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = '12px monospace';
+            ctx.fillText(`R Total : ${r_tot.toFixed(2)} Ω`, 20, 35);
+            ctx.fillText(`I Total : ${i_tot.toFixed(2)} A`, 20, 60);
+        }
+
+        // 5. Medan Magnet
+        function drawMedanMagnet(ctx, canvas) {
+            const w = getW(canvas) || canvas.width;
+            const h = getH(canvas) || canvas.height;
+            ctx.clearRect(0,0, w, h);
+            const { i, dir } = state.simState;
+            const cx = w/2;
+            const cy = h/2;
+
+            // Draw wire
+            ctx.fillStyle = '#94a3b8';
+            ctx.fillRect(cx - 6, 40, 12, h-80);
+            
+            // Draw current arrow
+            ctx.fillStyle = '#ef4444';
+            ctx.beginPath();
+            if(dir === 1) { // Up
+                ctx.moveTo(cx, 60); ctx.lineTo(cx-10, 80); ctx.lineTo(cx+10, 80);
+            } else { // Down
+                ctx.moveTo(cx, h-60); ctx.lineTo(cx-10, h-80); ctx.lineTo(cx+10, h-80);
+            }
+            ctx.fill();
+            ctx.font = 'bold 16px Arial'; ctx.fillText(`I = ${i} A`, cx + 20, dir===1 ? 80 : h-80);
+
+            // Draw Magnetic Field Lines (Concentric circles)
+            // B = (mu0 * I) / (2 * pi * r) -> visually map B to opacity/thickness
+            
+            const maxR = w/2 - 20;
+            ctx.strokeStyle = '#38bdf8';
+            
+            // Render pseudo-3D perspective planes
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.scale(1, 0.4); // squash vertically to look like looking down slightly
+
+            for(let r=30; r<maxR; r+=30) {
+                // The stronger the current, the closer/more lines or thicker they are
+                const b_str = (i / r) * 10; 
+                ctx.lineWidth = Math.min(b_str, 5);
+                ctx.globalAlpha = Math.min(b_str * 0.5, 0.8);
+                
+                ctx.beginPath();
+                ctx.arc(0, 0, r, 0, Math.PI*2);
+                ctx.stroke();
+
+                // Draw direction arrows on lines (Right Hand Rule)
+                // If I is UP, B is CCW. If I is DOWN, B is CW.
+                // Since we are looking from slightly above, UP means CCW.
+                ctx.globalAlpha = 1;
+                ctx.fillStyle = '#38bdf8';
+                
+                const drawArrowOnCircle = (angle) => {
+                    const ax = Math.cos(angle) * r;
+                    const ay = Math.sin(angle) * r;
+                    ctx.save();
+                    ctx.translate(ax, ay);
+                    // tangent angle
+                    let rot = angle + (dir === 1 ? -Math.PI/2 : Math.PI/2);
+                    ctx.rotate(rot);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0); ctx.lineTo(-8, -4); ctx.lineTo(-8, 4); ctx.fill();
+                    ctx.restore();
+                }
+                
+                drawArrowOnCircle(0);
+                drawArrowOnCircle(Math.PI);
+            }
+            ctx.restore();
+            
+            // Add right hand rule hint
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.font = '12px Arial';
+            ctx.fillText("*Kaidah Tangan Kanan: Jempol = Arus (I), 4 Jari = Medan Magnet (B)", 20, h-20);
+        }
+
+        // 6. Prisma
+        function drawPrisma(ctx, canvas) {
+            const w = getW(canvas) || canvas.width;
+            const h = getH(canvas) || canvas.height;
+            ctx.clearRect(0,0, w, h);
+            const { wl } = state.simState;
+            const cx = w/2;
+            const cy = h/2;
+            
+            // Map wavelength (400-700nm) to RGB string
+            function wlToRGB(wl) {
+                let r, g, b;
+                if(wl >= 380 && wl < 440){ r = -(wl - 440) / (440 - 380); g = 0; b = 1; }
+                else if(wl >= 440 && wl < 490){ r = 0; g = (wl - 440) / (490 - 440); b = 1; }
+                else if(wl >= 490 && wl < 510){ r = 0; g = 1; b = -(wl - 510) / (510 - 490); }
+                else if(wl >= 510 && wl < 580){ r = (wl - 510) / (580 - 510); g = 1; b = 0; }
+                else if(wl >= 580 && wl < 645){ r = 1; g = -(wl - 645) / (645 - 580); b = 0; }
+                else if(wl >= 645 && wl <= 780){ r = 1; g = 0; b = 0; }
+                else { r = 0; g = 0; b = 0; }
+                
+                // intensity falloff near edges
+                let factor;
+                if(wl >= 380 && wl < 420) factor = 0.3 + 0.7*(wl - 380) / (420 - 380);
+                else if(wl >= 420 && wl < 700) factor = 1.0;
+                else if(wl >= 700 && wl <= 780) factor = 0.3 + 0.7*(780 - wl) / (780 - 700);
+                else factor = 0;
+                
+                const toHex = c => Math.round(c * factor * 255);
+                return `rgb(${toHex(r)}, ${toHex(g)}, ${toHex(b)})`;
+            }
+
+            const color = wlToRGB(wl);
+            
+            // Draw Prisma (Equilateral Triangle)
+            const side = 150;
+            const h_tri = side * Math.sqrt(3)/2;
+            
+            // Points
+            const p1 = {x: cx, y: cy - h_tri/2}; // Top
+            const p2 = {x: cx - side/2, y: cy + h_tri/2}; // Bot Left
+            const p3 = {x: cx + side/2, y: cy + h_tri/2}; // Bot Right
+
+            ctx.beginPath();
+            ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.lineTo(p3.x, p3.y); ctx.closePath();
+            
+            // Glass effect
+            const grad = ctx.createLinearGradient(p2.x, p1.y, p3.x, p3.y);
+            grad.addColorStop(0, 'rgba(255,255,255,0.1)');
+            grad.addColorStop(0.5, 'rgba(255,255,255,0.3)');
+            grad.addColorStop(1, 'rgba(255,255,255,0.05)');
+            ctx.fillStyle = grad;
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Incident Ray (from left)
+            const rayStartY = cy + 20;
+            const intersect1 = {x: cx - side/4 + 10, y: rayStartY}; // approx intersection with left face
+            
+            ctx.beginPath();
+            ctx.moveTo(0, rayStartY);
+            ctx.lineTo(intersect1.x, intersect1.y);
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 4;
+            // Glow
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 10;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+
+            // Refraction logic (simulated visual mapping, not strictly calculated via Snell's law for every angle here to keep it simple but visual)
+            // Index of refraction depends on wavelength (dispersion). Blue bends more than red.
+            // Map 400nm (bend most) to 700nm (bend least)
+            const bendFactor = 1 + ((700 - wl) / 300) * 0.5; // abstract bending strength
+            
+            const intersect2 = {x: cx + side/4 - 5, y: rayStartY + (20 * bendFactor)};
+            
+            // Ray inside prisma
+            ctx.beginPath();
+            ctx.moveTo(intersect1.x, intersect1.y);
+            ctx.lineTo(intersect2.x, intersect2.y);
+            ctx.lineWidth = 2;
+            ctx.globalAlpha = 0.5;
+            ctx.stroke();
+            ctx.globalAlpha = 1.0;
+
+            // Emergent Ray
+            ctx.beginPath();
+            ctx.moveTo(intersect2.x, intersect2.y);
+            // angle out
+            ctx.lineTo(w, intersect2.y + (100 * bendFactor));
+            ctx.lineWidth = 4;
+            ctx.shadowBlur = 15;
+            ctx.stroke();
+            ctx.shadowBlur = 0;
+            
+            // Label
+            ctx.fillStyle = '#fff';
+            ctx.font = '14px Arial';
+            ctx.fillText(`Cahaya Masuk (Sinar Monokromatik)`, 20, rayStartY - 10);
+            
+            // Show dispersion conceptually if it was white light (extra decorative)
+            ctx.fillStyle = 'rgba(255,255,255,0.5)';
+            ctx.font = '12px Arial';
+            ctx.fillText("Indeks bias prisma bergantung pada panjang gelombang (warna).", cx - 150, h - 30);
+            ctx.fillText("Cahaya biru/ungu dibiaskan lebih tajam daripada cahaya merah.", cx - 150, h - 15);
+        }
+
+        // 7. Generic Fallback
+        function drawGeneric(ctx, canvas, topic) {
+            const w = getW(canvas) || canvas.width;
+            const h = getH(canvas) || canvas.height;
+            ctx.clearRect(0,0, w, h);
+            const val = state.simState.val;
+            const cx = w/2;
+            const cy = h/2;
+
+            ctx.fillStyle = 'rgba(255,255,255,0.1)';
+            ctx.font = '24px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText(`Visualisasi Abstrak: ${topic.replace('_', ' ').toUpperCase()}`, cx, cy - 100);
+            
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#38bdf8';
+            ctx.beginPath();
+            
+            if(topic === 'induksi') {
+                ctx.moveTo(cx-150, cy);
+                const coils = Math.floor(val/10) + 2;
+                for(let i=0; i<coils; i++) { 
+                    ctx.quadraticCurveTo(cx-130+(i*30), cy-50, cx-120+(i*30), cy); 
+                    ctx.quadraticCurveTo(cx-110+(i*30), cy+50, cx-100+(i*30), cy); 
+                }
+                ctx.stroke();
+                
+                // Draw magnet moving
+                const magX = cx - 200 + (val*3);
+                ctx.fillStyle = '#ef4444'; ctx.fillRect(magX, cy-15, 40, 30); // N
+                ctx.fillStyle = '#fff'; ctx.fillText('U', magX+20, cy+5);
+                ctx.fillStyle = '#3b82f6'; ctx.fillRect(magX-40, cy-15, 40, 30); // S
+                ctx.fillStyle = '#fff'; ctx.fillText('S', magX-20, cy+5);
+                
+                // Galvanometer fake reading
+                ctx.beginPath(); ctx.arc(cx+150, cy, 30, 0, Math.PI, true); ctx.stroke();
+                ctx.beginPath(); ctx.moveTo(cx+150, cy); 
+                // needle moves based on speed of magnet (abstracted via val change, but static here based on val magnitude)
+                const angle = Math.PI/2 + ((val-50)/50) * Math.PI/4;
+                ctx.lineTo(cx+150 + Math.cos(angle)*25, cy - Math.sin(angle)*25);
+                ctx.strokeStyle='#ef4444'; ctx.stroke();
+            }
+            else if(topic === 'difraksi') {
+                // Slits
+                ctx.fillStyle = '#1e293b'; ctx.fillRect(cx-50, cy-100, 10, 200);
+                const numSlits = Math.floor(val/20) + 1; // 1 to 6 slits
+                ctx.fillStyle = '#0f172a'; // background color to make holes
+                for(let i=0; i<numSlits; i++) {
+                    const y = cy - (numSlits*10) + (i*20) + 10;
+                    ctx.fillRect(cx-51, y, 12, 4); // slit hole
+                }
+                
+                // Waves coming in
+                ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+                for(let x=cx-150; x<cx-60; x+=10) {
+                    ctx.beginPath(); ctx.moveTo(x, cy-80); ctx.lineTo(x, cy+80); ctx.stroke();
+                }
+                
+                // Interference pattern on screen
+                ctx.fillStyle = '#fff'; ctx.fillRect(cx+150, cy-100, 10, 200);
+                for(let y=cy-90; y<cy+90; y+=5) {
+                    // simple sync function for pattern
+                    const intensity = Math.pow(Math.cos((y-cy) * (numSlits*0.05)), 2);
+                    ctx.fillStyle = `rgba(239, 68, 68, ${intensity})`; // red laser
+                    ctx.fillRect(cx+140, y, 10, 5);
+                }
+            }
+            else {
+                for(let i=0; i<w; i+=10) {
+                    const y = cy + Math.sin(i*0.05 + val*0.1) * (val);
+                    if(i===0) ctx.moveTo(i,y); else ctx.lineTo(i,y);
+                }
+                ctx.stroke();
+            }
+            ctx.textAlign = 'left'; // reset
+        }
+
+
+        // --- INIT ---
+        window.onload = () => {
+            initData();
+        };
+    </script>
+</body>
+</html>
